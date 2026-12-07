@@ -1038,10 +1038,7 @@
       }
 
       const lens = LENS_PROMPTS[selectedLens] || LENS_PROMPTS["1"];
-      const sample = filteredPosts.slice(0, 85).map((p) =>
-        `- [${p.fecha}] (${p.macro_tema}) "${p.titulo}": ${p.resumen || ""}`
-      ).join("
-");
+     const sample = filteredPosts.slice(0, 85).map((p) => `- [${p.fecha}] (${p.macro_tema}) "${p.titulo}": ${p.resumen || ""}`).join("\\n");
 
       const prompt = `Eres un analista experto en economía, política e historia contemporánea revisando el archivo "Enciclopedia Adyaner" (El Blog de Adyaner).
 Contexto del filtro actual:
