@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enciclopedia Adyaner — Explorador y Motor de Síntesis</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --dark-bg: #0f172a;
+      --dark-surface: #1e293b;
+      --dark-border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      border-bottom: 1px solid #1e293b;
+      padding: 1.15rem 1.25rem;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0.15rem 0 0;
+      color: #94a3b8;
+      font-size: 0.9rem;
+    }
+    .api-key-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 0.4rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+    .api-key-pill input {
+      background: transparent;
+      border: none;
+      color: #f8fafc;
+      width: 190px;
+      font-size: 0.82rem;
+      outline: none;
+    }
+    .api-key-pill button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.95rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .nav-btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover {
+      border-color: #818cf8;
+      color: #fff;
+    }
+    .nav-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Tarjetas de Métricas (4 campos) */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.9rem;
+      margin: 1.25rem 0;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.95rem 1.1rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .stat-card.purple { background: #f5f3ff; border-color: #ddd6fe; }
+    .stat-card.green { background: var(--green-soft); border-color: #bbf7d0; }
+    .stat-card.amber { background: var(--amber-soft); border-color: #fde68a; }
+
+    .stat-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .stat-card.purple .stat-label { color: #5b21b6; }
+    .stat-card.green .stat-label { color: #166534; }
+    .stat-card.amber .stat-label { color: #92400e; }
+
+    .stat-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin-top: 0.2rem;
+      color: var(--text);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .panel-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #334155;
+      margin: 0 0 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 0.65rem;
+      align-items: center;
+    }
+    @media (max-width: 820px) {
+      .controls { grid-template-columns: 1fr; }
+    }
+    input[type="search"], select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.6rem 0.85rem;
+      font-size: 0.92rem;
+    }
+    input[type="search"]:focus, select:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+    }
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: #e2e8f0; }
+
+    .chart-wrap {
+      position: relative;
+      height: 270px;
+      width: 100%;
+    }
+
+    /* Sección Motor Gemini API */
+    .gemini-panel {
+      background: var(--dark-bg);
+      color: #f8fafc;
+      border-radius: 16px;
+      padding: 1.35rem;
+      margin-bottom: 1.35rem;
+      border: 1px solid var(--dark-border);
+    }
+    .gemini-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .gemini-kicker {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+    .gemini-title {
+      margin: 0.15rem 0 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .gemini-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+    .btn-auto-lens {
+      background: var(--dark-surface);
+      color: #e2e8f0;
+      border: 1px solid var(--dark-border);
+      border-radius: 10px;
+      padding: 0.55rem 0.9rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-auto-lens:hover { border-color: #818cf8; }
+    .btn-run-gemini {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.6rem 1.05rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-run-gemini:hover { background: var(--primary-hover); }
+    .btn-run-gemini:disabled { opacity: 0.6; cursor: wait; }
+
+    .lenses-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+    @media (max-width: 760px) {
+      .lenses-grid { grid-template-columns: 1fr; }
+    }
+    .lens-card {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .lens-card:hover { transform: translateY(-1px); border-color: #818cf8; }
+    .lens-card.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: #a5b4fc;
+    }
+    .lens-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      margin-bottom: 0.2rem;
+    }
+    .lens-desc {
+      font-size: 0.82rem;
+      color: #64748b;
+    }
+    .lens-card.active .lens-desc { color: #e0e7ff; }
+
+    .gemini-output {
+      margin-top: 1rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.15rem;
+      color: #f1f5f9;
+      font-size: 0.95rem;
+      line-height: 1.65;
+      display: none;
+    }
+    .gemini-output.visible { display: block; }
+    .gemini-output h1, .gemini-output h2, .gemini-output h3 { color: #93c5fd; margin-top: 1rem; }
+    .gemini-output ul { padding-left: 1.25rem; }
+
+    /* Listado de entradas */
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .post-list {
+      display: grid;
+      gap: 0.8rem;
+    }
+    .post-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 0.95rem 1.05rem;
+    }
+    .post-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    .badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #c7d2fe;
+      padding: 0.12rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .post-title {
+      margin: 0 0 0.35rem;
+      font-size: 1.04rem;
+    }
+    .post-title a {
+      color: var(--text);
+      text-decoration: none;
+    }
+    .post-title a:hover {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+    .post-summary {
+      margin: 0 0 0.55rem;
+      color: #334155;
+      font-size: 0.91rem;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .tag {
+      font-size: 0.75rem;
+      color: #475569;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 0.1rem 0.45rem;
+      border-radius: 6px;
+    }
+    .status-msg {
+      text-align: center;
+      padding: 1.25rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-top">
+        <div>
+          <h1>Enciclopedia Adyaner</h1>
+          <p class="subtitle">Explorador temático, cronológico y motor de síntesis — El Blog de Adyaner</p>
+        </div>
+        <div class="api-key-pill" title="Tu clave se guarda solo en tu navegador (localStorage)">
+          <span>🔑 Gemini API Key:</span>
+          <input type="password" id="apiKeyInput" placeholder="Pega tu AIzaSy..." />
+          <button type="button" id="saveKeyBtn">Guardar</button>
+        </div>
+      </div>
+      <nav class="top-nav" id="macroMenu" aria-label="Menú de macro-temas"></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 4 Tarjetas superiores equivalentes a la app local -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Entradas filtradas</div>
+        <div class="stat-value" id="statFiltered">—</div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-label">Con gráficas / imágenes</div>
+        <div class="stat-value" id="statWithImages">—</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Total de palabras</div>
+        <div class="stat-value" id="statWords">—</div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-label">Rango de años</div>
+        <div class="stat-value" id="statYearRange">—</div>
+      </div>
+    </section>
+
+    <!-- Filtros -->
+    <section class="panel">
+      <div class="controls">
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Buscar por título, resumen o etiqueta..."
+          aria-label="Buscar entradas"
+        />
+        <select id="themeSelect" aria-label="Filtrar por macro-tema">
+          <option value="ALL">Todos los macro-temas</option>
+        </select>
+        <select id="yearSelect" aria-label="Filtrar por año">
+          <option value="ALL">Todos los años</option>
+        </select>
+        <button type="button" class="btn-secondary" id="resetBtn">Limpiar filtros</button>
+      </div>
+    </section>
+
+    <!-- Gráfico apilado anual interactivo -->
+    <section class="panel">
+      <div class="panel-title">
+        <span id="chartHeaderTitle">DISTRIBUCIÓN ANUAL APILADA — HAZ CLIC EN UNA BARRA PARA FILTRAR EL AÑO</span>
+        <span id="activeYearBadge" style="color: var(--primary); font-weight: 700;"></span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="annualStackedChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Motor Gemini API: 5 lentes de análisis -->
+    <section class="gemini-panel">
+      <div class="gemini-header">
+        <div>
+          <div class="gemini-kicker">MOTOR GEMINI API (BYOK)</div>
+          <h2 class="gemini-title">Síntesis Cronológica y Análisis Teórico / Premisas</h2>
+        </div>
+        <div class="gemini-actions">
+          <button type="button" class="btn-auto-lens" id="autoLensBtn">💡 Auto-detectar lente según tema</button>
+          <button type="button" class="btn-run-gemini" id="runGeminiBtn">⚡ Ejecutar análisis con Gemini</button>
+        </div>
+      </div>
+
+      <div class="lenses-grid" id="lensesGrid">
+        <button type="button" class="lens-card active" data-lens="1">
+          <div class="lens-title">1. Evolución Cronológica y Secuencia Narrativa</div>
+          <div class="lens-desc">Etapas, hitos y secuencia temporal de los artículos filtrados</div>
+        </button>
+        <button type="button" class="lens-card" data-lens="2">
+          <div class="lens-title">2. Teorías Económicas y Financieras Subyacentes</div>
+          <div class="lens-desc">Ciclos, deuda, emisión monetaria, inflación y activos refugio</div>
+        </button>
+        <button type="button" class="lens-card" data-lens="3">
+          <div class="lens-title">3. Premisas de Política Interna e Institucionalidad</div>
+          <div class="lens-desc">Estado, AFP, reglas fiscales, reformas y dinámica de poder</div>
+        </button>
+        <button type="button" class="lens-card" data-lens="4">
+          <div class="lens-title">4. Teorías Geopolíticas y Orden Global</div>
+          <div class="lens-desc">Potencias, conflictos, energía, bloques y soberanía</div>
+        </button>
+        <button type="button" class="lens-card" data-lens="5">
+          <div class="lens-title">5. Síntesis Integral: Tesis Centrales y Conclusiones</div>
+          <div class="lens-desc">Economía + Política + Geopolítica articuladas en una visión global</div>
+        </button>
+      </div>
+
+      <div class="gemini-output" id="geminiOutput"></div>
+    </section>
+
+    <!-- Listado de entradas -->
+    <section class="panel" id="entradasSection">
+      <div class="results-header">
+        <span id="resultsCount">Cargando archivo datos_blog.json...</span>
+        <span id="metaInfo"></span>
+      </div>
+      <div id="postList" class="post-list"></div>
+    </section>
+  </main>
+
+  <script>
+    const DATA_URL = "https://raw.githubusercontent.com/adyaner/enciclopedia-adyaner/main/datos_blog.json";
+    const PAGE_SIZE = 25;
+
+    const LENS_PROMPTS = {
+      "1": {
+        name: "1. Evolución Cronológica y Secuencia Narrativa",
+        instruction: "Analiza la evolución cronológica y la secuencia narrativa de estas entradas. Identifica las etapas principales, los puntos de inflexión por año y cómo evolucionó el enfoque del autor a lo largo del tiempo."
+      },
+      "2": {
+        name: "2. Teorías Económicas y Financieras Subyacentes",
+        instruction: "Extrae y sintetiza las teorías económicas y financieras subyacentes (ciclos económicos, deuda soberana, emisión monetaria, inflación, tasas, mercados y activos refugio como oro o cripto) presentes en este conjunto de publicaciones."
+      },
+      "3": {
+        name: "3. Premisas de Política Interna e Institucionalidad",
+        instruction: "Identifica las premisas de política interna e institucionalidad (rol del Estado, sistema de pensiones/AFP, reformas constitucionales y tributarias, regulación y equilibrios de poder) sostenidas en estas entradas."
+      },
+      "4": {
+        name: "4. Teorías Geopolíticas y Orden Global",
+        instruction: "Analiza las tesis geopolíticas y de orden global (pugna entre potencias, bloques comerciales/militares, energía, cadenas de suministro y soberanía nacional) desarrolladas en estos artículos."
+      },
+      "5": {
+        name: "5. Síntesis Integral: Economía + Política + Geopolítica",
+        instruction: "Construye una síntesis integral que articule las dimensiones económica, política y geopolítica de estas entradas, destacando las tesis centrales, alertas recurrentes y conclusiones de fondo del archivo."
+      }
+    };
+
+    let allPosts = [];
+    let filteredPosts = [];
+    let visibleLimit = PAGE_SIZE;
+    let selectedLens = "1";
+    let chartInstance = null;
+
+    const macroMenu = document.getElementById("macroMenu");
+    const searchInput = document.getElementById("searchInput");
+    const themeSelect = document.getElementById("themeSelect");
+    const yearSelect = document.getElementById("yearSelect");
+    const resetBtn = document.getElementById("resetBtn");
+    const postList = document.getElementById("postList");
+    const resultsCount = document.getElementById("resultsCount");
+    const metaInfo = document.getElementById("metaInfo");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const runGeminiBtn = document.getElementById("runGeminiBtn");
+    const autoLensBtn = document.getElementById("autoLensBtn");
+    const geminiOutput = document.getElementById("geminiOutput");
+
+    function formatNumber(n) {
+      return Number(n || 0).toLocaleString("es-CL");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Gestión de API Key BYOK en localStorage
+    const savedKey = localStorage.getItem("adyaner_gemini_key") || "";
+    if (savedKey) apiKeyInput.value = savedKey;
+
+    saveKeyBtn.addEventListener("click", () => {
+      const val = apiKeyInput.value.trim();
+      if (val) {
+        localStorage.setItem("adyaner_gemini_key", val);
+        saveKeyBtn.textContent = "Guardada ✓";
+        setTimeout(() => { saveKeyBtn.textContent = "Guardar"; }, 1800);
+      } else {
+        localStorage.removeItem("adyaner_gemini_key");
+        saveKeyBtn.textContent = "Borrada";
+        setTimeout(() => { saveKeyBtn.textContent = "Guardar"; }, 1800);
+      }
+    });
+
+    // Selección de Lente
+    document.querySelectorAll(".lens-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".lens-card").forEach((c) => c.classList.remove("active"));
+        card.classList.add("active");
+        selectedLens = card.dataset.lens;
+      });
+    });
+
+    autoLensBtn.addEventListener("click", () => {
+      const theme = themeSelect.value;
+      let recommended = "5";
+      if (theme === "Economía y Crisis") recommended = "2";
+      else if (theme === "Política e Inst." || theme === "Pensiones (AFP)") recommended = "3";
+      else if (theme === "Geopolítica") recommended = "4";
+      else if (yearSelect.value !== "ALL") recommended = "1";
+
+      document.querySelectorAll(".lens-card").forEach((c) => {
+        c.classList.toggle("active", c.dataset.lens === recommended);
+      });
+      selectedLens = recommended;
+    });
+
+    function syncMenuActive(selectedTheme) {
+      macroMenu.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.theme === selectedTheme);
+      });
+    }
+
+    function buildMacroMenu(themes, dist) {
+      macroMenu.innerHTML = "";
+      const totalCount = Object.values(dist || {}).reduce((a, b) => a + b, 0) || allPosts.length;
+
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "nav-btn active";
+      allBtn.dataset.theme = "ALL";
+      allBtn.textContent = `Todos (${formatNumber(totalCount)})`;
+      allBtn.onclick = () => {
+        themeSelect.value = "ALL";
+        applyFilters();
+      };
+      macroMenu.appendChild(allBtn);
+
+      themes.forEach((t) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "nav-btn";
+        btn.dataset.theme = t;
+        const countText = dist && typeof dist[t] === "number" ? ` (${formatNumber(dist[t])})` : "";
+        btn.textContent = `${t}${countText}`;
+        btn.onclick = () => {
+          themeSelect.value = t;
+          applyFilters();
+        };
+        macroMenu.appendChild(btn);
+      });
+    }
+
+    function updateMetricsAndChart(postsSubset) {
+      const total = postsSubset.length;
+      const withImg = postsSubset.filter((p) => p.tiene_imagen).length;
+      const totalWords = postsSubset.reduce((acc, p) => acc + (Number(p.palabras) || 0), 0);
+
+      const years = postsSubset
+        .map((p) => Number(p.anio))
+        .filter((y) => Number.isFinite(y) && y > 1990);
+
+      const minYear = years.length ? Math.min(...years) : null;
+      const maxYear = years.length ? Math.max(...years) : null;
+      const rangeStr = minYear && maxYear ? (minYear === maxYear ? `${minYear}` : `${minYear}–${maxYear}`) : "—";
+
+      document.getElementById("statFiltered").textContent = formatNumber(total);
+      document.getElementById("statWithImages").textContent = formatNumber(withImg);
+      document.getElementById("statWords").textContent = formatNumber(totalWords);
+      document.getElementById("statYearRange").textContent = rangeStr;
+
+      document.getElementById("chartHeaderTitle").textContent =
+        minYear && maxYear
+          ? `DISTRIBUCIÓN ANUAL APILADA (${minYear}–${maxYear}) — HAZ CLIC EN UNA BARRA PARA FILTRAR EL AÑO`
+          : "DISTRIBUCIÓN ANUAL APILADA — HAZ CLIC EN UNA BARRA PARA FILTRAR EL AÑO";
+
+      document.getElementById("activeYearBadge").textContent =
+        yearSelect.value !== "ALL" ? `Año activo: ${yearSelect.value} (clic para quitar)` : "";
+
+      // Agrupar por año (usando los posts que cumplen tema y búsqueda, sin restringir por año para mantener visible la serie)
+      const baseForChart = allPosts.filter((post) => {
+        const matchesTheme = themeSelect.value === "ALL" || post.macro_tema === themeSelect.value;
+        if (!matchesTheme) return false;
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) return true;
+        const haystack = [
+          post.titulo,
+          post.resumen,
+          post.macro_tema,
+          ...(Array.isArray(post.etiquetas) ? post.etiquetas : [])
+        ].join(" ").toLowerCase();
+        return haystack.includes(q);
+      });
+
+      const byYear = {};
+      baseForChart.forEach((p) => {
+        const y = p.anio;
+        if (!y) return;
+        if (!byYear[y]) byYear[y] = { withImg: 0, textOnly: 0 };
+        if (p.tiene_imagen) byYear[y].withImg += 1;
+        else byYear[y].textOnly += 1;
+      });
+
+      const sortedYears = Object.keys(byYear).sort((a, b) => Number(a) - Number(b));
+      const withImgSeries = sortedYears.map((y) => byYear[y].withImg);
+      const textOnlySeries = sortedYears.map((y) => byYear[y].textOnly);
+
+      const ctx = document.getElementById("annualStackedChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: sortedYears,
+          datasets: [
+            {
+              label: "Con gráficas / imágenes",
+              data: withImgSeries,
+              backgroundColor: "#4f46e5",
+              borderRadius: 4
+            },
+            {
+              label: "Solo texto",
+              data: textOnlySeries,
+              backgroundColor: "#cbd5e1",
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, elements) => {
+            if (!elements.length) return;
+            const idx = elements[0].index;
+            const clickedYear = sortedYears[idx];
+            yearSelect.value = yearSelect.value === clickedYear ? "ALL" : clickedYear;
+            applyFilters();
+          },
+          plugins: {
+            legend: {
+              position: "top",
+              labels: { color: "#334155", usePointStyle: true, boxWidth: 10 }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { color: "#475569" } },
+            y: { stacked: true, grid: { color: "#e2e8f0" }, ticks: { color: "#475569" } }
+          }
+        }
+      });
+    }
+
+    function applyFilters() {
+      const q = searchInput.value.trim().toLowerCase();
+      const selectedTheme = themeSelect.value;
+      const selectedYear = yearSelect.value;
+
+      syncMenuActive(selectedTheme);
+
+      filteredPosts = allPosts.filter((post) => {
+        if (selectedTheme !== "ALL" && post.macro_tema !== selectedTheme) return false;
+        if (selectedYear !== "ALL" && String(post.anio) !== selectedYear) return false;
+        if (!q) return true;
+
+        const haystack = [
+          post.titulo,
+          post.resumen,
+          post.macro_tema,
+          ...(Array.isArray(post.etiquetas) ? post.etiquetas : [])
+        ].join(" ").toLowerCase();
+
+        return haystack.includes(q);
+      });
+
+      visibleLimit = PAGE_SIZE;
+      updateMetricsAndChart(filteredPosts);
+      renderPosts();
+    }
+
+    function renderPosts() {
+      resultsCount.textContent = `Mostrando ${Math.min(visibleLimit, filteredPosts.length)} de ${formatNumber(filteredPosts.length)} entradas`;
+
+      if (!filteredPosts.length) {
+        postList.innerHTML = `<div class="status-msg">No se encontraron entradas con los filtros actuales.</div>`;
+        return;
+      }
+
+      const slice = filteredPosts.slice(0, visibleLimit);
+      postList.innerHTML = slice.map((post) => {
+        const tagsHtml = (post.etiquetas || [])
+          .slice(0, 6)
+          .map((t) => `<span class="tag">#${escapeHtml(t)}</span>`)
+          .join("");
+
+        const titleHtml = post.url
+          ? `<a href="${escapeHtml(post.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(post.titulo)}</a>`
+          : escapeHtml(post.titulo);
+
+        return `
+          <article class="post-card">
+            <div class="post-meta">
+              <span class="badge">${escapeHtml(post.macro_tema || "Actualidad Gral.")}</span>
+              <span>${escapeHtml(post.fecha || "")}</span>
+              ${post.tiene_imagen ? `<span>· 🖼️ Con imagen</span>` : ""}
+              ${post.palabras ? `<span>· ${formatNumber(post.palabras)} palabras</span>` : ""}
+            </div>
+            <h3 class="post-title">${titleHtml}</h3>
+            ${post.resumen ? `<p class="post-summary">${escapeHtml(post.resumen)}</p>` : ""}
+            ${tagsHtml ? `<div class="tags">${tagsHtml}</div>` : ""}
+          </article>
+        `;
+      }).join("");
+
+      if (filteredPosts.length > visibleLimit) {
+        const remaining = filteredPosts.length - visibleLimit;
+        const loadMoreBtn = document.createElement("button");
+        loadMoreBtn.type = "button";
+        loadMoreBtn.className = "btn-secondary";
+        loadMoreBtn.textContent = `Cargar más entradas (${formatNumber(remaining)} restantes)`;
+        loadMoreBtn.style.marginTop = "0.5rem";
+        loadMoreBtn.onclick = () => {
+          visibleLimit += PAGE_SIZE;
+          renderPosts();
+        };
+        postList.appendChild(loadMoreBtn);
+      }
+    }
+
+    // Ejecución del Motor Gemini API (BYOK)
+    runGeminiBtn.addEventListener("click", async () => {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) {
+        geminiOutput.classList.add("visible");
+        geminiOutput.innerHTML = `<strong>⚠️ Falta tu API Key de Gemini:</strong> Pega tu clave en el campo superior derecho (<code>🔑 Gemini API Key</code>) y haz clic en <em>Guardar</em> antes de ejecutar el análisis.`;
+        apiKeyInput.focus();
+        return;
+      }
+
+      if (!filteredPosts.length) {
+        geminiOutput.classList.add("visible");
+        geminiOutput.innerHTML = `No hay entradas filtradas para analizar. Ajusta los filtros primero.`;
+        return;
+      }
+
+      const lens = LENS_PROMPTS[selectedLens] || LENS_PROMPTS["1"];
+      // Muestreo representativo de hasta 85 entradas del filtro actual para respetar ventana de contexto y rapidez
+      const sample = filteredPosts.slice(0, 85).map((p) =>
+        `- [${p.fecha}] (${p.macro_tema}) "${p.titulo}": ${p.resumen || ""}`
+      ).join("\n");
+
+      const prompt = `Eres un analista experto en economía, política e historia contemporánea revisando el archivo "Enciclopedia Adyaner" (El Blog de Adyaner).
+Contexto del filtro actual:
+- Macro-tema: ${themeSelect.value === "ALL" ? "Todos" : themeSelect.value}
+- Año: ${yearSelect.value === "ALL" ? "Todos" : yearSelect.value}
+- Búsqueda: "${searchInput.value.trim() || "Ninguna"}"
+- Total de entradas en el filtro: ${filteredPosts.length} (se adjuntan las ${Math.min(85, filteredPosts.length)} más recientes).
+
+Lente de análisis seleccionado: ${lens.name}
+Instrucción: ${lens.instruction}
+
+Redacta un informe estructurado en español, claro, riguroso y con subtítulos en Markdown, citando fechas y títulos concretos del listado cuando respalden un punto.
+
+Entradas:
+${sample}`;
+
+      runGeminiBtn.disabled = true;
+      runGeminiBtn.textContent = "⏳ Analizando con Gemini...";
+      geminiOutput.classList.add("visible");
+      geminiOutput.innerHTML = `<p>Procesando ${Math.min(85, filteredPosts.length)} entradas bajo el lente <strong>${escapeHtml(lens.name)}</strong>...</p>`;
+
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.35 }
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result?.error?.message || `Error HTTP ${response.status}`);
+        }
+
+        const markdownText = result?.candidates?.[0]?.content?.parts?.[0]?.text || "No se recibió texto de respuesta.";
+        geminiOutput.innerHTML = window.marked ? marked.parse(markdownText) : `<pre style="white-space:pre-wrap">${escapeHtml(markdownText)}</pre>`;
+      } catch (err) {
+        geminiOutput.innerHTML = `<strong>❌ Error al consultar Gemini API:</strong> ${escapeHtml(err.message)}`;
+      } finally {
+        runGeminiBtn.disabled = false;
+        runGeminiBtn.textContent = "⚡ Ejecutar análisis con Gemini";
+      }
+    });
+
+    async function init() {
+      try {
+        const res = await fetch(DATA_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status} al cargar datos_blog.json`);
+        const data = await res.json();
+        allPosts = Array.isArray(data.entradas) ? data.entradas : [];
+
+        const meta = data.meta || {};
+        if (meta.generado_el) metaInfo.textContent = `Actualizado: ${meta.generado_el}`;
+
+        const dist = meta.distribucion_macro_temas || {};
+        const themes = Object.keys(dist).length
+          ? Object.keys(dist)
+          : [...new Set(allPosts.map((p) => p.macro_tema).filter(Boolean))];
+
+        themes.forEach((t) => {
+          const opt = document.createElement("option");
+          opt.value = t;
+          opt.textContent = t;
+          themeSelect.appendChild(opt);
+        });
+
+        const years = [...new Set(allPosts.map((p) => p.anio).filter(Boolean))].sort((a, b) => b - a);
+        years.forEach((y) => {
+          const opt = document.createElement("option");
+          opt.value = String(y);
+          opt.textContent = String(y);
+          yearSelect.appendChild(opt);
+        });
+
+        buildMacroMenu(themes, dist);
+        applyFilters();
+      } catch (err) {
+        resultsCount.textContent = "Error al cargar datos";
+        postList.innerHTML = `<div class="status-msg">No se pudo cargar <code>datos_blog.json</code>: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    searchInput.addEventListener("input", applyFilters);
+    themeSelect.addEventListener("change", applyFilters);
+    yearSelect.addEventListener("change", applyFilters);
+    resetBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      themeSelect.value = "ALL";
+      yearSelect.value = "ALL";
+      applyFilters();
+    });
+
+    init();
+  </script>
+</body>
+</html>
