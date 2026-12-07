@@ -13,7 +13,6 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-2: #22c55e;
       --border: #334155;
     }
     * { box-sizing: border-box; }
@@ -27,21 +26,56 @@
     header {
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
       border-bottom: 1px solid var(--border);
-      padding: 1.5rem 1.25rem;
+      padding: 1.25rem 1.25rem 1rem;
     }
     .container {
       max-width: 1160px;
       margin: 0 auto;
     }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
     h1 {
-      margin: 0 0 0.25rem;
-      font-size: 1.6rem;
+      margin: 0 0 0.2rem;
+      font-size: 1.55rem;
       letter-spacing: -0.02em;
     }
     .subtitle {
       color: var(--muted);
       margin: 0;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
+    }
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .nav-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.38rem 0.85rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .nav-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
     }
     .stats-grid {
       display: grid;
@@ -97,12 +131,12 @@
       outline: 2px solid var(--accent);
       border-color: transparent;
     }
-    button {
+    button.action-btn {
       cursor: pointer;
       font-weight: 600;
       transition: background 0.15s ease;
     }
-    button:hover {
+    button.action-btn:hover {
       background: #334155;
     }
     .chart-wrap {
@@ -195,8 +229,15 @@
 <body>
   <header>
     <div class="container">
-      <h1>Enciclopedia Adyaner</h1>
-      <p class="subtitle">Explorador temático y cronológico — El Blog de Adyaner · Economía y Finanzas Alternativas</p>
+      <div class="header-top">
+        <div>
+          <h1>Enciclopedia Adyaner</h1>
+          <p class="subtitle">Explorador temático y cronológico — El Blog de Adyaner · Economía y Finanzas Alternativas</p>
+        </div>
+      </div>
+      <nav class="top-nav" id="macroMenu" aria-label="Menú de macro-temas">
+        <button type="button" class="nav-btn active" data-theme="ALL">Todos</button>
+      </nav>
     </div>
   </header>
 
@@ -231,7 +272,7 @@
         <select id="themeSelect" aria-label="Filtrar por macro-tema">
           <option value="ALL">Todos los macro-temas</option>
         </select>
-        <button type="button" id="resetBtn">Limpiar filtros</button>
+        <button type="button" class="action-btn" id="resetBtn">Limpiar filtros</button>
       </div>
     </section>
 
@@ -241,7 +282,7 @@
       </div>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="entradasSection">
       <div class="results-header">
         <span id="resultsCount">Cargando archivo datos_blog.json...</span>
         <span id="metaInfo"></span>
@@ -252,7 +293,6 @@
   </main>
 
   <script>
-    // Cambia esta URL si tu archivo está en otra rama o ruta
     const DATA_URL = "https://raw.githubusercontent.com/adyaner/enciclopedia-adyaner/main/datos_blog.json";
     const PAGE_SIZE = 30;
 
@@ -261,6 +301,7 @@
     let visibleLimit = PAGE_SIZE;
     let chartInstance = null;
 
+    const macroMenu = document.getElementById("macroMenu");
     const searchInput = document.getElementById("searchInput");
     const themeSelect = document.getElementById("themeSelect");
     const resetBtn = document.getElementById("resetBtn");
@@ -279,6 +320,44 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function syncMenuActive(selectedTheme) {
+      const buttons = macroMenu.querySelectorAll(".nav-btn");
+      buttons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.theme === selectedTheme);
+      });
+    }
+
+    function buildMacroMenu(themes, dist) {
+      macroMenu.innerHTML = "";
+      const totalCount = Object.values(dist || {}).reduce((a, b) => a + b, 0) || allPosts.length;
+
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "nav-btn active";
+      allBtn.dataset.theme = "ALL";
+      allBtn.textContent = `Todos (${formatNumber(totalCount)})`;
+      allBtn.onclick = () => {
+        themeSelect.value = "ALL";
+        applyFilters();
+      };
+      macroMenu.appendChild(allBtn);
+
+      themes.forEach((t) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "nav-btn";
+        btn.dataset.theme = t;
+        const countText = dist && typeof dist[t] === "number" ? ` (${formatNumber(dist[t])})` : "";
+        btn.textContent = `${t}${countText}`;
+        btn.onclick = () => {
+          themeSelect.value = t;
+          applyFilters();
+          document.getElementById("entradasSection").scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+        macroMenu.appendChild(btn);
+      });
     }
 
     function renderChart(distribution) {
@@ -325,6 +404,7 @@
     function applyFilters() {
       const q = searchInput.value.trim().toLowerCase();
       const selectedTheme = themeSelect.value;
+      syncMenuActive(selectedTheme);
 
       filteredPosts = allPosts.filter((post) => {
         const matchesTheme = selectedTheme === "ALL" || post.macro_tema === selectedTheme;
@@ -383,6 +463,7 @@
         const remaining = filteredPosts.length - visibleLimit;
         const loadMoreBtn = document.createElement("button");
         loadMoreBtn.type = "button";
+        loadMoreBtn.className = "action-btn";
         loadMoreBtn.textContent = `Cargar más entradas (${formatNumber(remaining)} restantes)`;
         loadMoreBtn.style.marginTop = "0.5rem";
         loadMoreBtn.onclick = () => {
@@ -418,6 +499,8 @@
           ? Object.keys(dist)
           : [...new Set(allPosts.map((p) => p.macro_tema).filter(Boolean))];
 
+        document.getElementById("statThemes").textContent = formatNumber(themes.length || 7);
+
         themes.forEach((t) => {
           const opt = document.createElement("option");
           opt.value = t;
@@ -425,6 +508,7 @@
           themeSelect.appendChild(opt);
         });
 
+        buildMacroMenu(themes, dist);
         applyFilters();
       } catch (err) {
         resultsCount.textContent = "Error al cargar datos";
